@@ -1,6 +1,29 @@
+import json
+from pathlib import Path
+
+
+# Store the data beside this program so it is available between runs.
+EXPENSES_FILE = Path(__file__).with_name("expenses.json")
+
+
+def save_expenses(expenses):
+    # Write the current expense list to the JSON file in a readable format.
+    with EXPENSES_FILE.open("w", encoding="utf-8") as file:
+        json.dump(expenses, file, indent=4)
+
+
+def load_expenses():
+    # Create an empty JSON file on the first run, then load its saved expenses.
+    if not EXPENSES_FILE.exists():
+        save_expenses([])
+
+    with EXPENSES_FILE.open("r", encoding="utf-8") as file:
+        return json.load(file)
+
+
 def main():
-    # Keep every expense in this list while the program is running.
-    expenses = []
+    # Load saved expenses so they are available when the application starts.
+    expenses = load_expenses()
 
     # Show the menu until the user chooses to exit.
     while True:
@@ -25,6 +48,8 @@ def main():
                     print("Please enter a valid number.")
 
             expenses.append({"name": name, "amount": amount})
+            # Save immediately so the new expense is kept after the program exits.
+            save_expenses(expenses)
             print("Expense added.")
 
         # Show every saved expense, or a friendly message if the list is empty.
