@@ -7,6 +7,7 @@ def main():
         print("\nRenovation Budget Tracker")
         print("1. Add Expense")
         print("2. Show Expenses")
+        print("3. Show Total Cost")
         print("4. Exit")
 
         choice = input("Choose an option: ").strip()
@@ -35,6 +36,16 @@ def main():
                 for expense in expenses:
                     print(f"{expense['name']} - Amount: {expense['amount']:.2f}")
 
+        # Add each saved amount together to show the total renovation cost.
+        elif choice == "3":
+            if not expenses:
+                print("No expenses have been recorded yet.")
+            else:
+                total_cost = 0
+                for expense in expenses:
+                    total_cost += expense["amount"]
+                print(f"Total renovation cost: {total_cost:.2f}")
+
         # Leave the menu and finish the program.
         elif choice == "4":
             print("Goodbye!")
@@ -42,7 +53,7 @@ def main():
 
         # Let the user know when they choose an option not on the menu.
         else:
-            print("Invalid option. Please choose 1, 2, or 4.")
+            print("Invalid option. Please choose 1, 2, 3, or 4.")
 
 
 # Start the application when this file is run directly.
