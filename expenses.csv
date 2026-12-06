@@ -1,4 +1,7 @@
-Expense,Amount
-t1,1000.0
-t2,2000.0
-t3,3000.0
+Expense,Amount,Category
+t1,1000.0,Flooring
+t2,2000.0,Electrical
+t3,3000.0,Other
+t1,2000.0,Kitchen
+t6,5000.0,Other
+test 1,1000.0,Electrical
