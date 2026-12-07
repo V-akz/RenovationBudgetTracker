@@ -149,10 +149,12 @@ if expenses:
     st.subheader("Expenses")
     if "editing_expense_index" not in st.session_state:
         st.session_state["editing_expense_index"] = None
+    if "deleting_expense_index" not in st.session_state:
+        st.session_state["deleting_expense_index"] = None
 
     for index, expense in enumerate(expenses):
-        # Put the edit button beside its expense row.
-        expense_column, edit_column = st.columns([5, 1])
+        # Put both actions beside the expense so they are easy to find.
+        expense_column, edit_column, delete_column = st.columns([5, 1, 1])
         with expense_column:
             st.write(
                 f"{expense['Expense']} ({expense['Category']}) - "
@@ -162,9 +164,52 @@ if expenses:
             if st.button("Edit", key=f"edit_expense_{index}"):
                 # Start editing this expense and prefill its edit fields.
                 st.session_state["editing_expense_index"] = index
+                st.session_state["deleting_expense_index"] = None
                 st.session_state[f"edit_name_{index}"] = expense["Expense"]
                 st.session_state[f"edit_amount_{index}"] = float(expense["Amount"])
                 st.session_state[f"edit_category_{index}"] = expense["Category"]
+                st.rerun()
+        with delete_column:
+            if st.button("Delete", key=f"delete_expense_{index}"):
+                # Ask for confirmation before removing the expense.
+                st.session_state["deleting_expense_index"] = index
+                st.session_state["editing_expense_index"] = None
+                st.rerun()
+
+        if st.session_state["deleting_expense_index"] == index:
+            st.warning(f"Delete '{expense['Expense']}'? This cannot be undone.")
+            confirm_column, cancel_column = st.columns(2)
+            with confirm_column:
+                confirm_delete = st.button(
+                    "Confirm delete",
+                    key=f"confirm_delete_{index}",
+                )
+            with cancel_column:
+                cancel_delete = st.button(
+                    "Cancel delete",
+                    key=f"cancel_delete_{index}",
+                )
+
+            if confirm_delete:
+                updated_expenses = [
+                    item
+                    for item_index, item in enumerate(expenses)
+                    if item_index != index
+                ]
+                try:
+                    save_expenses(updated_expenses)
+                except OSError as error:
+                    st.error(
+                        f"Could not save expenses to {EXPENSES_FILE.name}: {error}"
+                    )
+                else:
+                    st.session_state["expenses"] = updated_expenses
+                    st.session_state["deleting_expense_index"] = None
+                    # Rerun so the deleted row and totals disappear immediately.
+                    st.rerun()
+
+            if cancel_delete:
+                st.session_state["deleting_expense_index"] = None
                 st.rerun()
 
         if st.session_state["editing_expense_index"] == index:
