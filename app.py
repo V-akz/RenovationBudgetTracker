@@ -289,3 +289,50 @@ for category, amount in category_totals.items():
 
 st.subheader("Category spending pie chart")
 st.html(make_pie_chart_html(category_totals))
+
+# Turn the saved expense totals into plain-language insights.
+st.subheader("AI Insights")
+expense_count = len(expenses)
+average_expense = total_cost / expense_count if expense_count else 0.0
+
+if total_cost > 0:
+    largest_category_total = max(category_totals.values())
+    largest_categories = [
+        category
+        for category, amount in category_totals.items()
+        if amount == largest_category_total
+    ]
+    largest_category_percentage = largest_category_total / total_cost * 100
+
+    if len(largest_categories) == 1:
+        largest_category = largest_categories[0]
+        st.write(
+            f"{largest_category} is currently your highest spending category "
+            f"at {largest_category_percentage:.1f}% of total recorded spending "
+            f"(${largest_category_total:,.2f})."
+        )
+    else:
+        tied_categories = (
+            ", ".join(largest_categories[:-1]) + f" and {largest_categories[-1]}"
+        )
+        st.write(
+            f"{tied_categories} are currently tied for highest spending at "
+            f"{largest_category_percentage:.1f}% of total recorded spending each."
+        )
+else:
+    st.write(
+        "No spending has been recorded yet, so a highest spending category "
+        "cannot be determined."
+    )
+
+# Show each category's percentage of spending; avoid dividing by zero.
+for category, amount in category_totals.items():
+    percentage = amount / total_cost * 100 if total_cost > 0 else 0.0
+    st.write(
+        f"{category} accounts for {percentage:.1f}% of recorded spending "
+        f"(${amount:,.2f})."
+    )
+
+expense_word = "expense" if expense_count == 1 else "expenses"
+st.write(f"You have recorded {expense_count} {expense_word}.")
+st.write(f"The average expense amount is ${average_expense:,.2f}.")
