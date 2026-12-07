@@ -1,5 +1,4 @@
 import csv
-import math
 from pathlib import Path
 
 import streamlit as st
@@ -13,10 +12,19 @@ CATEGORIES = [
     "Bathroom",
     "Flooring",
     "Electrical",
+    "Plumbing",
     "Furniture",
     "Other",
 ]
-CHART_COLORS = ["#4E79A7", "#F28E2B", "#E15759", "#76B7B2", "#59A14F", "#B07AA1"]
+CHART_COLORS = [
+    "#4E79A7",
+    "#F28E2B",
+    "#E15759",
+    "#76B7B2",
+    "#EDC948",
+    "#59A14F",
+    "#B07AA1",
+]
 
 
 def save_expenses(expenses):
@@ -52,105 +60,49 @@ def load_expenses():
     return expenses
 
 
-def make_bar_chart_svg(category_totals):
-    # Draw a horizontal bar for each category using simple SVG shapes.
-    chart_width = 740
-    row_height = 48
-    chart_height = row_height * len(CATEGORIES) + 24
-    maximum = max(category_totals.values(), default=0.0)
-    parts = [
-        f'<svg width="100%" height="{chart_height}" '
-        f'viewBox="0 0 {chart_width} {chart_height}" '
-        'role="img" aria-label="Bar chart of spending by category" '
-        'xmlns="http://www.w3.org/2000/svg">'
-    ]
-
-    for index, category in enumerate(CATEGORIES):
-        amount = category_totals[category]
-        y_position = 18 + index * row_height
-        bar_width = 420 * amount / maximum if maximum else 0
-        parts.append(
-            f'<text x="145" y="{y_position + 24}" text-anchor="end" '
-            f'font-family="sans-serif" font-size="15">{category}</text>'
-        )
-        parts.append(
-            f'<rect x="160" y="{y_position}" width="{bar_width:.2f}" '
-            f'height="30" fill="{CHART_COLORS[index]}" rx="3" />'
-        )
-        parts.append(
-            f'<text x="{170 + bar_width:.2f}" y="{y_position + 21}" '
-            f'font-family="sans-serif" font-size="14">${amount:,.2f}</text>'
-        )
-
-    parts.append("</svg>")
-    return "".join(parts)
-
-
-def make_pie_chart_svg(category_totals):
-    # Draw a colored slice for each category that has spending.
-    chart_width = 700
-    chart_height = 330
-    center_x = 165
-    center_y = 165
-    radius = 125
+def make_pie_chart_html(category_totals):
+    # Turn category amounts into slices for a CSS conic-gradient pie chart.
     spending = [
         (category, category_totals[category], CHART_COLORS[index])
         for index, category in enumerate(CATEGORIES)
         if category_totals[category] > 0
     ]
     total = sum(amount for _, amount, _ in spending)
+    if spending:
+        # CSS needs slice boundaries as percentages of the full pie.
+        current_percent = 0.0
+        slices = []
+        for _, amount, color in spending:
+            next_percent = current_percent + amount / total * 100
+            slices.append(f"{color} {current_percent:.2f}% {next_percent:.2f}%")
+            current_percent = next_percent
+        pie_background = f"conic-gradient({', '.join(slices)})"
+    else:
+        pie_background = "#E5E7EB"
+
+    # Use simple HTML for the pie and its legend so the browser renders it clearly.
     parts = [
-        f'<svg width="100%" height="{chart_height}" '
-        f'viewBox="0 0 {chart_width} {chart_height}" '
-        'role="img" aria-label="Pie chart of spending by category" '
-        'xmlns="http://www.w3.org/2000/svg">'
+        '<div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap;'
+        'font-family:sans-serif;">',
+        '<div role="img" aria-label="Pie chart of spending by category" '
+        f'style="width:220px;height:220px;border-radius:50%;'
+        f'background:{pie_background};flex:none;"></div>',
+        '<ul style="list-style:none;padding:0;margin:0;">',
     ]
 
     if not spending:
-        parts.append(
-            f'<circle cx="{center_x}" cy="{center_y}" r="{radius}" '
-            'fill="#E5E7EB" />'
-        )
-        parts.append(
-            f'<text x="{center_x}" y="{center_y}" text-anchor="middle" '
-            'font-family="sans-serif" font-size="14">No spending yet</text>'
-        )
-    elif len(spending) == 1:
-        # Use a circle for one category because a single SVG arc is not a full pie.
-        parts.append(
-            f'<circle cx="{center_x}" cy="{center_y}" r="{radius}" '
-            f'fill="{spending[0][2]}" />'
-        )
-    else:
-        start_angle = -90
-        for _, amount, color in spending:
-            slice_angle = amount / total * 360
-            end_angle = start_angle + slice_angle
-            start_x = center_x + radius * math.cos(math.radians(start_angle))
-            start_y = center_y + radius * math.sin(math.radians(start_angle))
-            end_x = center_x + radius * math.cos(math.radians(end_angle))
-            end_y = center_y + radius * math.sin(math.radians(end_angle))
-            large_arc = 1 if slice_angle > 180 else 0
-            parts.append(
-                f'<path d="M {center_x} {center_y} L {start_x:.2f} {start_y:.2f} '
-                f'A {radius} {radius} 0 {large_arc} 1 {end_x:.2f} {end_y:.2f} Z" '
-                f'fill="{color}" />'
-            )
-            start_angle = end_angle
+        parts.append("<li>No spending yet.</li>")
 
-    # Add a legend so each slice can be matched to its category and amount.
-    for index, (category, amount, color) in enumerate(spending):
-        y_position = 55 + index * 38
+    for category, amount, color in spending:
         parts.append(
-            f'<rect x="345" y="{y_position - 16}" width="18" height="18" '
-            f'fill="{color}" rx="2" />'
-        )
-        parts.append(
-            f'<text x="375" y="{y_position}" font-family="sans-serif" '
-            f'font-size="15">{category} - ${amount:,.2f}</text>'
+            '<li style="display:flex;align-items:center;gap:8px;margin:8px 0;">'
+            f'<span style="width:16px;height:16px;background:{color};'
+            'display:inline-block;"></span>'
+            f'<span>{category}: ${amount:,.2f}</span>'
+            "</li>"
         )
 
-    parts.append("</svg>")
+    parts.extend(["</ul>", "</div>"])
     return "".join(parts)
 
 
@@ -263,6 +215,9 @@ if expenses:
 else:
     st.info("No expenses have been added yet.")
 
+# Group all spending information under one clear summary heading.
+st.header("Summary")
+
 # Add the expense amounts together to show the renovation cost so far.
 total_cost = sum(expense["Amount"] for expense in expenses)
 st.metric("Total renovation cost", f"${total_cost:,.2f}")
@@ -274,11 +229,18 @@ for expense in expenses:
 
 st.subheader("Spending by category")
 for category, amount in category_totals.items():
-    st.write(f"{category} - ${amount:,.2f}")
+    st.write(f"{category}: ${amount:,.2f}")
 
-# These charts are SVG, so no dataframe library is needed.
+# Reuse the summary totals to display each category's share as a progress bar.
 st.subheader("Category spending bar chart")
-st.html(make_bar_chart_svg(category_totals))
+
+for category, amount in category_totals.items():
+    if amount > 0:
+        percentage = amount / total_cost * 100 if total_cost else 0
+
+        # Streamlit progress bars use a fraction between 0 and 1.
+        st.progress(percentage / 100)
+        st.write(f"{category}: ${amount:,.2f} ({percentage:.1f}%)")
 
 st.subheader("Category spending pie chart")
-st.html(make_pie_chart_svg(category_totals))
+st.html(make_pie_chart_html(category_totals))
