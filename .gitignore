@@ -1,0 +1,21 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Local app data (keep personal renovation records out of git)
+renovation_expenses.json
+expenses.csv
+expenses.json
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
